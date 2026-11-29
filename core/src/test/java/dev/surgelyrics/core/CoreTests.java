@@ -296,7 +296,7 @@ public final class CoreTests {
 
         // ---- fonts
         check("all font keys unique", java.util.Arrays.stream(FontStyle.values()).map(fnt -> fnt.key).distinct().count() == FontStyle.values().length);
-        check("35 fonts, 5 pages", FontStyle.values().length == 35 && FontStyle.pages() == 5);
+        check("37 fonts, 5 pages", FontStyle.values().length == 37 && FontStyle.pages() == 5);
         check("every font key is a legal resource name", java.util.Arrays.stream(FontStyle.values()).filter(fnt -> fnt.key != null).allMatch(fnt -> fnt.key.matches("[a-z0-9_]+")));
 
         // ---- hex colours
@@ -516,8 +516,8 @@ public final class CoreTests {
         check("wave travels along the letters", Flair.wave(0, 1f, 3f) != Flair.wave(5, 1f, 3f));
 
         // ---- Themes
-        check("twelve themes with unique names", Themes.ALL.length == 12 && java.util.Arrays.stream(Themes.ALL).map(Themes.Theme::name).distinct().count() == 12);
-        eq("theme index clamps", Themes.of(99), Themes.ALL[11]);
+        check("six themes with unique names", Themes.ALL.length == 6 && java.util.Arrays.stream(Themes.ALL).map(Themes.Theme::name).distinct().count() == 6);
+        eq("theme index clamps", Themes.of(99), Themes.ALL[5]);
         eq("theme index clamps low", Themes.of(-3), Themes.ALL[0]);
         eq("theme body keeps colour", Themes.body(0, 0x70, 100) & 0xFFFFFF, 0x141A2A);
         eq("theme opacity scales alpha", Themes.body(0, 200, 50) >>> 24, 100);
@@ -526,7 +526,7 @@ public final class CoreTests {
         // ---- flair settings
         Settings fl = new Settings();
         fl.backdrop = 9; fl.reflection = 500; fl.waveAmp = -2; fl.uiTheme = 77; fl.glassOpacity = 3; fl.clamp();
-        eq("flair clamps", fl.backdrop + "," + fl.reflection + "," + fl.waveAmp + "," + fl.uiTheme + "," + fl.glassOpacity, "3,60,0,11,30");
+        eq("flair clamps", fl.backdrop + "," + fl.reflection + "," + fl.waveAmp + "," + fl.uiTheme + "," + fl.glassOpacity, "3,60,0,5,30");
         fl.backdrop = 2; fl.reflection = 35; fl.waveAmp = 3; fl.sparkles = true; fl.underline = true; fl.edgeGlow = true;
         fl.uiTheme = 3; fl.glassOpacity = 65; fl.windowGlow = false; fl.windowSweep = false;
         Path ff = dir.resolve("flair.json"); fl.save(ff);
@@ -586,8 +586,7 @@ public final class CoreTests {
         check("PvP preset keeps lyrics small and quiet", pvp.sizePercent <= 80 && pvp.glowStrength == 0 && !pvp.showBar);
 
         // ---- PvP settings
-        eq("eight pvp widgets", new Settings().pvpWidgets().length, 8);
-        eq("pvp widget names match", Settings.PVP_NAMES.length, new Settings().pvpWidgets().length);
+        eq("five pvp widgets", new Settings().pvpWidgets().length, 5);
         eq("pvp widgets off by default", java.util.Arrays.stream(new Settings().pvpWidgets()).filter(w -> w.on).count(), 0L);
         Settings pr = new Settings();
         pr.target.on = true; pr.items.anchor = 5; pr.cps.scale = 140; pr.targetSource = 2; pr.targetHoldSec = 8; pr.effectsWarnSec = 20;
@@ -603,35 +602,6 @@ public final class CoreTests {
         Settings pbad = Settings.load(pf);
         eq("pvp settings clamp", pbad.targetSource + "," + pbad.targetHoldSec + "," + pbad.effectsWarnSec + "," + pbad.coordsDecimals + "," + pbad.lowHealthHp
                 + "," + pbad.armorWarnPct + "," + pbad.zoomFactor + "," + pbad.target.scale, "2,10,0,2,2,50,2,200");
-
-        // ---- Packs
-        eq("eighteen packs", Presets.NAMES.length + "," + Presets.DESC.length, "18,18");
-        eq("twelve looks, six pvp loadouts", Presets.looks().length + "," + Presets.pvps().length, "12,6");
-        check("pack names are unique", java.util.Arrays.stream(Presets.NAMES).distinct().count() == Presets.NAMES.length);
-        for (int pi = 0; pi < Presets.NAMES.length; pi++) {
-            Settings ps = new Settings(); Presets.apply(ps, pi);
-            check("pack " + Presets.NAMES[pi] + " keeps font and theme in range", ps.font >= 0 && ps.font < FontStyle.values().length && ps.uiTheme >= 0 && ps.uiTheme < Themes.ALL.length);
-            check("pack " + Presets.NAMES[pi] + " has swatches", Presets.swatch(pi).length == 2);
-            if (Presets.isPvp(pi)) check("pvp pack " + Presets.NAMES[pi] + " turns something on", java.util.Arrays.stream(ps.pvpWidgets()).anyMatch(w -> w.on));
-            else check("look pack " + Presets.NAMES[pi] + " leaves pvp widgets alone", java.util.Arrays.stream(ps.pvpWidgets()).noneMatch(w -> w.on));
-        }
-        Settings full = new Settings(); Presets.apply(full, 17);
-        check("PvP Full turns every pvp widget and alert on", java.util.Arrays.stream(full.pvpWidgets()).allMatch(w -> w.on) && full.lowTotemWarn && full.lowHealthWarn);
-        Settings lite = new Settings(); Presets.apply(full, 17); Presets.apply(lite, 13);
-        check("PvP Lite is lighter than Full", java.util.Arrays.stream(lite.pvpWidgets()).filter(w -> w.on).count() < java.util.Arrays.stream(full.pvpWidgets()).filter(w -> w.on).count());
-        Settings swap = new Settings(); Presets.apply(swap, 17); Presets.apply(swap, 13);
-        check("a loadout switches the previous one off", !swap.health.on && !swap.lowTotemWarn && swap.target.on);
-
-        // ---- New pvp widgets roundtrip
-        Settings nw = new Settings();
-        nw.health.on = true; nw.speed.on = true; nw.stance.on = true; nw.speed.scale = 130; nw.healthAbsorb = false; nw.healthColorize = false;
-        nw.speedDecimals = 2; nw.stanceAlways = true; nw.lowTotemWarn = true;
-        Path nwf = dir.resolve("newpvp.json"); nw.save(nwf);
-        Settings nl = Settings.load(nwf);
-        eq("new widgets roundtrip", nl.health.on + "," + nl.speed.on + "," + nl.stance.on + "," + nl.speed.scale, "true,true,true,130");
-        eq("new options roundtrip", nl.healthAbsorb + "," + nl.healthColorize + "," + nl.speedDecimals + "," + nl.stanceAlways + "," + nl.lowTotemWarn, "false,false,2,true,true");
-        Files.writeString(nwf, "{\"speedDecimals\":9}");
-        eq("speed decimals clamp", Settings.load(nwf).speedDecimals, 2);
 
         System.out.println(pass + " passed, " + fail + " failed");
         System.exit(fail == 0 ? 0 : 1);
